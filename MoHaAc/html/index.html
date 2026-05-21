@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoHa AntiCheat</title>
+    <script src="nui://game/ui/jquery.js" type="text/javascript"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="swal-theme.css" />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <div id="container">
+        <div id="header">
+            <div class="logo">
+                <img src="img/logo.png" alt="MoHa" height="40">
+            </div>
+            <div class="header-right">
+                <span class="admin-name"><i class="fa-solid fa-shield-halved"></i><span id="adminname">ADMIN</span></span>
+                <span id="ws-status" class="ws-badge disconnected">Disconnected</span>
+            </div>
+        </div>
+
+        <div id="SideBar">
+            <nav class="sidebar-nav">
+                <a class="nav-item active" data-page="dashboard" title="Dashboard"><i class="fa-solid fa-gauge-high"></i><span>Home</span></a>
+                <a class="nav-item" data-page="players-content" title="Players"><i class="fa-solid fa-users"></i><span>Players</span></a>
+                <a class="nav-item" data-page="vehicles-content" title="Vehicles"><i class="fa-solid fa-car"></i><span>Vehicles</span></a>
+                <a class="nav-item" data-page="model-content" title="Models"><i class="fa-solid fa-person"></i><span>Models</span></a>
+                <a class="nav-item" data-page="tools-content" title="Tools"><i class="fa-solid fa-screwdriver-wrench"></i><span>Tools</span></a>
+                <a class="nav-item" data-page="esp-content" title="ESP"><i class="fa-solid fa-eye"></i><span>ESP</span></a>
+                <a class="nav-item" data-page="announce-content" title="Announce"><i class="fa-solid fa-bullhorn"></i><span>Announce</span></a>
+                <a class="nav-item" data-page="bans-content" title="Bans"><i class="fa-solid fa-book"></i><span>Bans</span></a>
+                <a class="nav-item" data-page="logs-content" title="Logs"><i class="fa-solid fa-list-ul"></i><span>Logs</span></a>
+                <a class="nav-item" data-page="ocr-content" title="OCR"><i class="fa-solid fa-camera"></i><span>OCR</span></a>
+                <a class="nav-item" data-page="detect3d-content" title="3D"><i class="fa-solid fa-cube"></i><span>3D</span></a>
+                <a class="nav-item exit" id="exit" title="Close"><i class="fa-solid fa-right-from-bracket"></i><span>Exit</span></a>
+            </nav>
+        </div>
+
+        <div id="main">
+            <div id="loading-spinner">
+                <div class="spinner"></div>
+                <span style="color:var(--text-muted);font-size:12px;">Loading MoHa Panel...</span>
+            </div>
+
+            <!-- Admin PIN Modal -->
+        <div id="pin-modal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.75);z-index:9999;display:none;align-items:center;justify-content:center;backdrop-filter:blur(8px);">
+            <div style="background:linear-gradient(135deg,#1e1b4b,#0f172a);border:1px solid rgba(99,102,241,0.3);border-radius:16px;padding:32px;width:360px;text-align:center;box-shadow:0 25px 50px rgba(0,0,0,0.5);">
+                <i class="fa-solid fa-shield-halved" style="font-size:48px;color:#818cf8;margin-bottom:16px;"></i>
+                <h2 style="color:#f1f5f9;margin:0 0 8px 0;font-size:20px;font-weight:700;">Admin Panel Locked</h2>
+                <p style="color:#94a3b8;margin:0 0 24px 0;font-size:13px;">Enter the admin PIN to access the panel</p>
+                <input type="password" id="pin-input" maxlength="20" placeholder="Enter PIN..." style="width:100%;padding:12px 16px;border-radius:10px;border:1px solid rgba(99,102,241,0.3);background:rgba(15,23,42,0.8);color:#f1f5f9;font-size:16px;text-align:center;outline:none;box-sizing:border-box;">
+                <p id="pin-error" style="color:#ef4444;font-size:12px;margin:8px 0 0 0;display:none;"></p>
+                <button id="pin-submit" style="width:100%;margin-top:16px;padding:12px;border-radius:10px;border:none;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:white;font-size:15px;font-weight:600;cursor:pointer;">Unlock Panel</button>
+            </div>
+        </div>
+
+        <div id="dashboard" class="page-content active">
+                <div class="stat-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon blue"><i class="fa-solid fa-users"></i></div>
+                        <div class="stat-label">Players Online</div>
+                        <div class="stat-value" id="dash-players">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon green"><i class="fa-solid fa-shield-halved"></i></div>
+                        <div class="stat-label">Admins Online</div>
+                        <div class="stat-value" id="dash-admins">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon red"><i class="fa-solid fa-gavel"></i></div>
+                        <div class="stat-label">Total Bans</div>
+                        <div class="stat-value" id="dash-bans">0</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon yellow"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                        <div class="stat-label">Detections Today</div>
+                        <div class="stat-value" id="dash-detections">0</div>
+                    </div>
+                </div>
+                <div class="section-card" style="height:calc(100% - 180px);">
+                    <div class="section-header"><h3><i class="fa-solid fa-clock-rotate-left" style="margin-right:6px;"></i>Recent Detections</h3></div>
+                    <div class="section-body" style="height:calc(100% - 40px);overflow-y:auto;">
+                        <table class="data-table" id="dash-detections-table">
+                            <thead><tr><th>Time</th><th>Player</th><th>Type</th><th>Status</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="players-content" class="page-content">
+                <div style="display:flex;gap:8px;margin-bottom:12px;">
+                    <input id="player-search" class="input" style="flex:1;" placeholder="Search by name or ID...">
+                    <button id="refresh-players" class="btn btn-primary btn-sm"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                </div>
+                <div class="section-card" style="height:calc(100% - 50px);">
+                    <div class="section-header"><h3><i class="fa-solid fa-users" style="margin-right:6px;"></i>Player List</h3></div>
+                    <div class="section-body" style="height:calc(100% - 40px);overflow-y:auto;">
+                        <table class="data-table" id="players-table">
+                            <thead><tr><th>ID</th><th>Name</th><th>Trust</th><th>Ping</th><th>Actions</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="vehicles-content" class="page-content">
+                <div style="display:flex;gap:8px;margin-bottom:12px;">
+                    <input id="veh-search" class="input" style="flex:1;" placeholder="Search vehicles...">
+                    <select id="veh-category" class="input">
+                        <option value="all">All</option>
+                        <option value="sports">Sports</option>
+                        <option value="muscle">Muscle</option>
+                        <option value="suvs">SUVs</option>
+                        <option value="sedans">Sedans</option>
+                        <option value="motorcycles">Motorcycles</option>
+                        <option value="helicopters">Helicopters</option>
+                        <option value="planes">Planes</option>
+                        <option value="boats">Boats</option>
+                        <option value="commercial">Commercial</option>
+                        <option value="emergency">Emergency</option>
+                        <option value="military">Military</option>
+                    </select>
+                </div>
+                <div id="veh-list" class="grid-6" style="height:calc(100% - 50px);overflow-y:auto;"></div>
+            </div>
+
+            <div id="model-content" class="page-content">
+                <div style="display:flex;gap:8px;margin-bottom:12px;">
+                    <input id="model-search" class="input" style="flex:1;" placeholder="Search models...">
+                    <select id="model-category" class="input">
+                        <option value="all">All</option>
+                        <option value="story">Story</option>
+                        <option value="ambient">Ambient</option>
+                        <option value="law">Law Enforcement</option>
+                        <option value="gang">Gang</option>
+                        <option value="military">Military</option>
+                        <option value="hospital">Hospital</option>
+                        <option value="animal">Animals</option>
+                    </select>
+                </div>
+                <div id="model-list" class="grid-6" style="height:calc(100% - 50px);overflow-y:auto;"></div>
+            </div>
+
+            <div id="tools-content" class="page-content">
+                <div class="grid-3" style="height:100%;">
+                    <div class="esp-section">
+                        <h3><i class="fa-solid fa-gamepad" style="margin-right:6px;"></i>Player Controls</h3>
+                        <div class="tool-grid">
+                            <button class="tool-btn purple" data-tool="freecam"><i class="fa-solid fa-video"></i>Freecam</button>
+                            <button class="tool-btn indigo" data-tool="noclip"><i class="fa-solid fa-ghost"></i>Noclip</button>
+                            <button class="tool-btn teal" data-tool="invisible"><i class="fa-solid fa-eye-slash"></i>Invisible</button>
+                            <button class="tool-btn yellow" data-tool="godmode"><i class="fa-solid fa-shield"></i>Godmode</button>
+                            <button class="tool-btn green" data-tool="heal"><i class="fa-solid fa-heart"></i>Heal</button>
+                            <button class="tool-btn blue" data-tool="armour"><i class="fa-solid fa-shield-halved"></i>Armour</button>
+                            <button class="tool-btn orange" data-tool="giveweapons"><i class="fa-solid fa-gun"></i>Give Weapons</button>
+                            <button class="tool-btn red" data-tool="removeweapons"><i class="fa-solid fa-ban"></i>Remove Weapons</button>
+                            <button class="tool-btn gray" data-tool="suicide"><i class="fa-solid fa-skull"></i>Suicide</button>
+                        </div>
+                    </div>
+                    <div class="esp-section">
+                        <h3><i class="fa-solid fa-trash-can" style="margin-right:6px;"></i>Delete All</h3>
+                        <div class="tool-grid">
+                            <button class="tool-btn red" data-tool="deletevehicles"><i class="fa-solid fa-car"></i>Delete Vehicles</button>
+                            <button class="tool-btn red" data-tool="deletepeds"><i class="fa-solid fa-person"></i>Delete Peds</button>
+                            <button class="tool-btn red" data-tool="deleteobjects"><i class="fa-solid fa-cube"></i>Delete Objects</button>
+                            <button class="tool-btn gray" data-tool="deletevehicle"><i class="fa-solid fa-car-side"></i>Delete Current</button>
+                        </div>
+                        <h3 style="margin-top:16px;"><i class="fa-solid fa-location-crosshairs" style="margin-right:6px;"></i>Teleport & Spectate</h3>
+                        <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;">
+                            <button class="tool-btn cyan" data-tool="tpwaypoint"><i class="fa-solid fa-location-dot"></i>Teleport to Waypoint</button>
+                            <div style="display:flex;gap:4px;"><input id="tp-x" class="input" style="flex:1;" placeholder="X"><input id="tp-y" class="input" style="flex:1;" placeholder="Y"><input id="tp-z" class="input" style="flex:1;" placeholder="Z"><button class="tool-btn cyan" data-tool="tpcoords" style="padding:6px 10px;font-size:10px;">TP</button></div>
+                            <div style="display:flex;gap:4px;"><input id="spectate-id" class="input" style="flex:1;" placeholder="Player ID"><button class="tool-btn cyan" data-tool="spectate" style="padding:6px 10px;font-size:10px;">Spectate</button></div>
+                            <div style="display:flex;gap:4px;"><input id="bring-id" class="input" style="flex:1;" placeholder="Player ID"><button class="tool-btn green" data-tool="bring" style="padding:6px 10px;font-size:10px;">Bring</button></div>
+                            <div style="display:flex;gap:4px;"><input id="goto-id" class="input" style="flex:1;" placeholder="Player ID"><button class="tool-btn blue" data-tool="goto" style="padding:6px 10px;font-size:10px;">Goto</button></div>
+                        </div>
+                    </div>
+                    <div class="esp-section">
+                        <h3><i class="fa-solid fa-sliders" style="margin-right:6px;"></i>Quick Actions</h3>
+                        <p style="font-size:11px;color:var(--text-muted);margin-bottom:12px;">Select a player from the Players tab to use quick actions.</p>
+                        <div style="padding:12px;background:var(--bg-primary);border-radius:8px;text-align:center;">
+                            <i class="fa-solid fa-arrow-pointer" style="font-size:24px;color:var(--accent-1);margin-bottom:8px;display:block;"></i>
+                            <span style="font-size:11px;color:var(--text-muted);">Click on a player row to select them for targeted actions.</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="esp-content" class="page-content">
+                <div class="grid-2" style="height:calc(100% - 48px);">
+                    <div class="esp-section">
+                        <h3><i class="fa-solid fa-toggle-on" style="margin-right:6px;"></i>ESP Toggles</h3>
+                        <div class="esp-grid">
+                            <div class="esp-item"><div class="toggle active" data-toggle="esp-names"></div><label>Names</label></div>
+                            <div class="esp-item"><div class="toggle active" data-toggle="esp-boxes"></div><label>Boxes</label></div>
+                            <div class="esp-item"><div class="toggle" data-toggle="esp-lines"></div><label>Lines</label></div>
+                            <div class="esp-item"><div class="toggle active" data-toggle="esp-health"></div><label>Health Bars</label></div>
+                            <div class="esp-item"><div class="toggle" data-toggle="esp-chams"></div><label>Chams</label></div>
+                            <div class="esp-item"><div class="toggle" data-toggle="esp-distance"></div><label>Distance</label></div>
+                            <div class="esp-item"><div class="toggle" data-toggle="esp-weapon"></div><label>Weapon</label></div>
+                            <div class="esp-item"><div class="toggle" data-toggle="esp-armor"></div><label>Armor</label></div>
+                        </div>
+                    </div>
+                    <div class="esp-section">
+                        <h3><i class="fa-solid fa-palette" style="margin-right:6px;"></i>Colors</h3>
+                        <div class="esp-grid">
+                            <div class="esp-item"><label style="flex:1;">Box</label><input type="color" id="esp-box-color" class="color-input" value="#ff0000"></div>
+                            <div class="esp-item"><label style="flex:1;">Name</label><input type="color" id="esp-name-color" class="color-input" value="#ffffff"></div>
+                            <div class="esp-item"><label style="flex:1;">Line</label><input type="color" id="esp-line-color" class="color-input" value="#00ff00"></div>
+                            <div class="esp-item"><label style="flex:1;">Health</label><input type="color" id="esp-health-color" class="color-input" value="#00ff00"></div>
+                            <div class="esp-item"><label style="flex:1;">Enemy</label><input type="color" id="esp-enemy-color" class="color-input" value="#ff0000"></div>
+                            <div class="esp-item"><label style="flex:1;">Team</label><input type="color" id="esp-team-color" class="color-input" value="#00ff00"></div>
+                            <div class="esp-item"><label style="flex:1;">Chams</label><input type="color" id="esp-chams-color" class="color-input" value="#ff00ff"></div>
+                        </div>
+                    </div>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:8px;">
+                    <button id="esp-save" class="btn btn-primary btn-sm"><i class="fa-solid fa-floppy-disk"></i> Save ESP Config</button>
+                    <button id="esp-reset" class="btn btn-ghost btn-sm"><i class="fa-solid fa-rotate-left"></i> Reset Defaults</button>
+                </div>
+            </div>
+
+            <div id="announce-content" class="page-content">
+                <div class="announce-card">
+                    <h3><i class="fa-solid fa-bullhorn" style="margin-right:8px;color:var(--accent-1);"></i>Send Announcement</h3>
+                    <div class="input-group">
+                        <input id="ann-header" class="input" placeholder="Header text (optional)">
+                        <textarea id="ann-message" class="input" placeholder="Message text..."></textarea>
+                        <select id="ann-position" class="input">
+                            <option value="bottom">Bottom</option>
+                            <option value="top">Top</option>
+                            <option value="center">Center</option>
+                        </select>
+                        <input id="ann-duration" class="input" type="number" value="5000" placeholder="Duration (ms)">
+                        <button id="ann-send" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Send to All Players</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="bans-content" class="page-content">
+                <div style="display:flex;gap:8px;margin-bottom:12px;">
+                    <input id="ban-search" class="input" style="flex:1;" placeholder="Search bans...">
+                    <button id="refresh-bans" class="btn btn-primary btn-sm"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                </div>
+                <div class="section-card" style="height:calc(100% - 50px);">
+                    <div class="section-header"><h3><i class="fa-solid fa-book" style="margin-right:6px;"></i>Ban List</h3></div>
+                    <div class="section-body" style="height:calc(100% - 40px);overflow-y:auto;">
+                        <table class="data-table" id="bans-table">
+                            <thead><tr><th>Ban ID</th><th>Player</th><th>Reason</th><th>Date</th><th>Action</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="logs-content" class="page-content">
+                <div style="display:flex;gap:8px;margin-bottom:12px;">
+                    <input id="logs-search" class="input" style="flex:1;" placeholder="Search logs...">
+                    <button id="refresh-logs" class="btn btn-primary btn-sm"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                </div>
+                <div class="section-card" style="height:calc(100% - 50px);">
+                    <div class="section-header"><h3><i class="fa-solid fa-list-ul" style="margin-right:6px;"></i>System Logs</h3></div>
+                    <div class="section-body" style="height:calc(100% - 40px);overflow-y:auto;">
+                        <table class="data-table" id="logs-table">
+                            <thead><tr><th>Time</th><th>Type</th><th>Message</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="ocr-content" class="page-content">
+                <div class="ocr-grid">
+                    <div class="ocr-panel">
+                        <h3><i class="fa-solid fa-camera" style="margin-right:6px;"></i>Screenshot Capture</h3>
+                        <button id="ocr-capture" class="btn btn-primary btn-sm" style="margin-bottom:10px;align-self:flex-start;"><i class="fa-solid fa-camera"></i> Capture Screenshot</button>
+                        <div class="ocr-preview" id="ocr-preview">No screenshot captured</div>
+                        <h3 style="margin-top:8px;"><i class="fa-solid fa-microscope" style="margin-right:6px;"></i>OCR Results</h3>
+                        <div class="ocr-result-box" id="ocr-result">Click "Capture Screenshot" to analyze.</div>
+                    </div>
+                    <div class="ocr-panel">
+                        <h3><i class="fa-solid fa-video" style="margin-right:6px;"></i>Video Recording</h3>
+                        <div class="vid-controls">
+                            <button id="vid-start" class="btn btn-danger btn-sm"><i class="fa-solid fa-circle"></i> Start</button>
+                            <button id="vid-stop" class="btn btn-ghost btn-sm" disabled><i class="fa-solid fa-stop"></i> Stop</button>
+                        </div>
+                        <div class="vid-status" id="vid-status">Not recording</div>
+                        <div class="vid-preview" id="vid-preview">No recording available</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="detect3d-content" class="page-content">
+                <div class="esp-section" style="height:100%;">
+                    <h3><i class="fa-solid fa-cube" style="margin-right:6px;"></i>3D Aimbot Detection View</h3>
+                    <div id="three-container"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <canvas id="detection-canvas" style="display:none"></canvas>
+    <video id="recorder-preview" style="display:none"></video>
+    <script>
+        let container = document.getElementById("container");
+        let header = document.getElementById("header");
+        let isDragging = false, offsetX, offsetY;
+        header.addEventListener("mousedown", function(e) {
+            if (e.target.closest(".header-right")) return;
+            isDragging = true;
+            offsetX = e.clientX - container.getBoundingClientRect().left;
+            offsetY = e.clientY - container.getBoundingClientRect().top;
+            container.style.transition = 'none';
+        });
+        document.addEventListener("mousemove", function(e) {
+            if (!isDragging) return;
+            container.style.left = (e.clientX - offsetX) + "px";
+            container.style.top = (e.clientY - offsetY) + "px";
+            container.style.transform = "none";
+        });
+        document.addEventListener("mouseup", function() { isDragging = false; });
+    </script>
+    <script src="token_system.js"></script>
+    <script src="three_detection.js"></script>
+    <script src="ocr_enhanced.js"></script>
+    <script src="index.js"></script>
+</body>
+</html>
